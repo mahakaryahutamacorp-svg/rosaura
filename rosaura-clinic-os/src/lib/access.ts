@@ -60,6 +60,10 @@ export function canManageDoctors(user: AppUser) {
   return isOwner(user);
 }
 
+export function canManageFollowUp(user: AppUser) {
+  return can(user, ["FRONT_OFFICE", "CLINICAL"]);
+}
+
 export function canOperateBooking(user: AppUser, therapistId: string) {
   if (can(user, ["FRONT_OFFICE"])) return true;
   return user.roles.includes("CLINICAL") && user.employeeId === therapistId;

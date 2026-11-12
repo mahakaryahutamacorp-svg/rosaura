@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/db";
 import type { AppUser } from "@/lib/access";
-import { can, isOwner } from "@/lib/access";
+import { can, canManageFollowUp, isOwner } from "@/lib/access";
 import { dayRange, daysUntilExpiry, isExpired, todayJakarta } from "@/lib/time";
 import { cashInBetween, outstandingTotal } from "@/services/billing.service";
 import { bookingListInclude } from "@/services/booking.service";
+import { countFollowUpSummary } from "@/services/follow-up.service";
 
 export interface QueueRow {
   id: string;
@@ -19,6 +20,7 @@ export async function getDashboard(user: AppUser) {
   const today = todayJakarta();
   const { start, end } = dayRange(today);
   const ownOnly = !can(user, ["FRONT_OFFICE"]) && user.roles.includes("CLINICAL");
+  const followUps = canManageFollowUp(user) ? await countFollowUpSummary(user) : null;
 
   if (isOwner(user)) {
     const [bookings, cashIn, piutang, recent] = await Promise.all([
@@ -39,6 +41,7 @@ export async function getDashboard(user: AppUser) {
       noShow: bookings.filter((booking) => booking.status === "NO_SHOW").length,
       rows: bookings.map(toQueue),
       recent,
+      followUps,
     };
   }
 
@@ -74,7 +77,7 @@ export async function getDashboard(user: AppUser) {
   });
 
   if (user.roles.includes("CLINICAL") && !can(user, ["FRONT_OFFICE"])) {
-    return { kind: "clinical" as const, rows: bookings.map(toQueue), recent: await recentVisits(true) };
+    return { kind: "clinical" as const, rows: bookings.map(toQueue), recent: await recentVisits(true), followUps };
   }
 
   const openInvoices = await prisma.invoice.count({ where: { status: "OPEN" } });
@@ -85,6 +88,7 @@ export async function getDashboard(user: AppUser) {
     openInvoices,
     rows: bookings.map(toQueue),
     recent: await recentVisits(true),
+    followUps,
   };
 }
 

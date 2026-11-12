@@ -238,6 +238,29 @@ export async function changeBookingStatus(actor: AppUser, bookingId: string, nex
       await tx.visit.update({ where: { id: booking.visit.id }, data: { status: "DONE" } });
     }
 
+    if (nextStatus === "COMPLETED") {
+      const openFollowUps = await tx.followUp.findMany({
+        where: { bookingId: booking.id, status: { in: ["PENDING", "BOOKED"] } },
+        select: { id: true, status: true },
+      });
+      if (openFollowUps.length > 0) {
+        await tx.followUp.updateMany({
+          where: { id: { in: openFollowUps.map((item) => item.id) } },
+          data: { status: "DONE" },
+        });
+        for (const item of openFollowUps) {
+          await writeAudit(
+            tx,
+            actor.userId,
+            "FOLLOW_UP_STATUS",
+            "followUp",
+            item.id,
+            `${item.status} -> DONE (booking selesai)`,
+          );
+        }
+      }
+    }
+
     await writeAudit(tx, actor.userId, "BOOKING_STATUS", "booking", booking.id, `${booking.status} -> ${nextStatus}`);
   });
 }

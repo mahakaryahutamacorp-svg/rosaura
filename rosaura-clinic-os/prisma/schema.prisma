@@ -40,6 +40,7 @@ model Employee {
   roles        EmployeeRole[]
   assignments  BookingAssignment[]
   visits       Visit[]
+  followUps    FollowUp[]
 }
 
 model Role {
@@ -78,6 +79,7 @@ model Client {
   visits           Visit[]
   invoices         Invoice[]
   skinRecords      SkinRecord[]
+  followUps        FollowUp[]
 
   @@index([phone])
   @@index([fullName])
@@ -125,6 +127,7 @@ model Booking {
   history      BookingStatusHistory[]
   visit        Visit?
   invoice      Invoice?
+  followUps    FollowUp[]
 
   @@index([startAt, endAt, status])
   @@index([clientId, startAt])
@@ -184,6 +187,7 @@ model Visit {
   provider   Employee   @relation(fields: [providerId], references: [id])
   note       VisitNote?
   invoice    Invoice?
+  followUps  FollowUp[]
 
   @@index([clientId, visitedAt])
   @@index([providerId])
@@ -432,6 +436,30 @@ model DailyJournal {
   @@unique([journalDate, position])
   @@index([journalDate])
   @@index([filledById])
+}
+
+model FollowUp {
+  id           String   @id @default(cuid())
+  clientId     String
+  visitId      String?
+  dueDate      DateTime
+  reason       String
+  status       String @default("PENDING")
+  bookingId    String?
+  notes        String @default("")
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  client       Client   @relation(fields: [clientId], references: [id])
+  visit        Visit?   @relation(fields: [visitId], references: [id])
+  booking      Booking? @relation(fields: [bookingId], references: [id])
+  createdBy    Employee @relation(fields: [createdById], references: [id])
+
+  @@index([dueDate])
+  @@index([status])
+  @@index([clientId])
+  @@index([bookingId])
+  @@index([createdById])
 }
 
 model AuditLog {

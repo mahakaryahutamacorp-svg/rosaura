@@ -6,6 +6,7 @@ import {
   canBook,
   canFillJournal,
   canManageDoctors,
+  canManageFollowUp,
   canSeeClinical,
   canSeeStock,
   isOwner,
@@ -19,6 +20,7 @@ export function AppShell({ user, children }: { user: AppUser; children: React.Re
     { href: "/dashboard", label: "Ringkasan", show: true },
     { href: "/journal", label: "Jurnal", show: canFillJournal(user) },
     { href: "/bookings", label: "Booking", show: canBook(user) },
+    { href: "/follow-ups", label: "Jadwal Kontrol", show: canManageFollowUp(user) },
     {
       href: "/clients",
       label: user.roles.includes("CLINICAL") ? "Pasien" : "Klien",

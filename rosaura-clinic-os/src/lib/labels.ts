@@ -7,6 +7,8 @@ export const statusLabel: Record<string, string> = {
   CANCELLED: "Dibatalkan",
   NO_SHOW: "Tidak datang",
   RESCHEDULED: "Dijadwalkan ulang",
+  PENDING: "Menunggu",
+  DONE: "Selesai",
 };
 
 export const statusClass: Record<string, string> = {
@@ -18,6 +20,8 @@ export const statusClass: Record<string, string> = {
   CANCELLED: "bg-[#f6e4e1] text-[#8a3d36]",
   NO_SHOW: "bg-[#f3ddd8] text-[#8a3d36]",
   RESCHEDULED: "bg-[#ece7f6] text-[#53407a]",
+  PENDING: "bg-[#f8efd4] text-[#7a5b16]",
+  DONE: "bg-[#eceae6] text-[#4d463f]",
 };
 
 export const roleLabel: Record<string, string> = {

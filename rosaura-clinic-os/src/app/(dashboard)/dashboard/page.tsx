@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Flash } from "@/components/Flash";
 import { StatusBadge } from "@/components/StatusBadge";
-import { can, isOwner, requireUser } from "@/lib/access";
+import { can, canManageFollowUp, isOwner, requireUser } from "@/lib/access";
 import { formatRupiah } from "@/lib/format";
 import { formatLongDate } from "@/lib/time";
 import { getDashboard } from "@/services/dashboard.service";
@@ -41,6 +41,21 @@ export default async function DashboardPage({
 
       {data.kind === "clinical" ? (
         <p className="text-sm text-muted">Jadwal treatment Anda hari ini.</p>
+      ) : null}
+
+      {canManageFollowUp(user) && "followUps" in data && data.followUps ? (
+        <section className="grid gap-3 sm:grid-cols-2">
+          <Metric
+            label="Kontrol hari ini"
+            value={String(data.followUps.dueToday)}
+            hint="Jatuh tempo hari ini, belum selesai"
+          />
+          <Metric
+            label="Kontrol terlambat"
+            value={String(data.followUps.overdue)}
+            hint="Sudah lewat tanggal, belum selesai"
+          />
+        </section>
       ) : null}
 
       {data.kind === "warehouse" ? (

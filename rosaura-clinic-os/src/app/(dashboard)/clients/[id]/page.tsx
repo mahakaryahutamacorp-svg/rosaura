@@ -6,13 +6,16 @@ import {
   removeVisitPhotoAction,
   updateSkinVisitAction,
 } from "@/app/actions/clinical-photos";
+import { createFollowUpAction } from "@/app/actions/follow-ups";
 import { Flash } from "@/components/Flash";
+import { StatusBadge } from "@/components/StatusBadge";
 import { PhotoProgress } from "@/components/clinical/PhotoProgress";
 import { SkinRecordFields } from "@/components/clinical/SkinRecordFields";
-import { can, canSeeClientPhone, canSeeClinical, requireUser } from "@/lib/access";
+import { can, canManageFollowUp, canSeeClientPhone, canSeeClinical, requireUser } from "@/lib/access";
 import { fieldClass, labelClass, primaryButton, quietButton } from "@/lib/styles";
 import { dayKey, formatDateOnlyUtc, formatLongDate, todayJakarta } from "@/lib/time";
 import { getClientProfile } from "@/services/client.service";
+import { listClientFollowUps, type FollowUpRecord } from "@/services/follow-up.service";
 
 export default async function ClientDetailPage({
   params,
@@ -26,6 +29,8 @@ export default async function ClientDetailPage({
   const client = await getClientProfile(route.id);
   if (!client) notFound();
   const showClinical = canSeeClinical(user);
+  const showFollowUp = canManageFollowUp(user);
+  const followUps = showFollowUp ? await listClientFollowUps(user, client.id) : [];
   const progress = [...client.skinRecords]
     .sort((left, right) => left.visitDate.getTime() - right.visitDate.getTime())
     .flatMap((record) =>
@@ -58,6 +63,8 @@ export default async function ClientDetailPage({
       </section>
 
       <Flash error={query.error} notice={query.notice} />
+
+      {showFollowUp ? <FollowUpPanel clientId={client.id} items={followUps} today={todayJakarta()} /> : null}
 
       {showClinical ? (
         <>
@@ -159,6 +166,94 @@ export default async function ClientDetailPage({
         ))}
       </section>
     </div>
+  );
+}
+
+
+function FollowUpPanel({
+  clientId,
+  items,
+  today,
+}: {
+  clientId: string;
+  items: FollowUpRecord[];
+  today: string;
+}) {
+  const returnTo = `/clients/${clientId}`;
+  return (
+    <>
+      <form action={createFollowUpAction} className="space-y-5 rounded-3xl border border-line bg-paper p-5">
+        <div>
+          <h2 className="font-display text-2xl">Jadwalkan Kontrol</h2>
+          <p className="text-sm text-muted">
+            Tentukan kapan klien perlu kembali. Pilih jangka waktu, atau isi tanggal sendiri.
+          </p>
+        </div>
+        <input type="hidden" name="clientId" value={clientId} />
+        <input type="hidden" name="returnTo" value={returnTo} />
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="md:col-span-2">
+            <span className={labelClass}>Alasan kontrol</span>
+            <input
+              className={fieldClass}
+              name="reason"
+              required
+              minLength={3}
+              maxLength={200}
+              placeholder="Contoh: kontrol hasil treatment, cek reaksi kulit"
+            />
+          </label>
+          <label>
+            <span className={labelClass}>Jangka waktu</span>
+            <select className={fieldClass} name="offsetDays" defaultValue="">
+              <option value="">Pilih tanggal sendiri</option>
+              <option value="7">1 minggu</option>
+              <option value="14">2 minggu</option>
+              <option value="30">1 bulan</option>
+            </select>
+          </label>
+          <label>
+            <span className={labelClass}>Tanggal kontrol</span>
+            <input className={fieldClass} type="date" name="dueDate" min={today} />
+          </label>
+          <label className="md:col-span-2">
+            <span className={labelClass}>Catatan</span>
+            <input className={fieldClass} name="notes" maxLength={1000} placeholder="Opsional" />
+          </label>
+        </div>
+        <button className={`${primaryButton} md:w-fit`} type="submit">
+          Simpan jadwal kontrol
+        </button>
+      </form>
+
+      <section className="space-y-3">
+        <h2 className="font-display text-2xl">Riwayat kontrol</h2>
+        {items.length === 0 ? <p className="text-sm text-muted">Belum ada jadwal kontrol.</p> : null}
+        {items.map((item) => {
+          const overdue = (item.status === "PENDING" || item.status === "BOOKED") && dayKey(item.dueDate) < today;
+          return (
+            <article key={item.id} className="rounded-3xl border border-line bg-paper p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div>
+                  <h3 className="font-medium">{item.reason}</h3>
+                  <p className={`text-sm ${overdue ? "text-[#8a3d36]" : "text-muted"}`}>
+                    {formatLongDate(item.dueDate)}
+                    {overdue ? " · Terlambat" : ""}
+                  </p>
+                </div>
+                <StatusBadge status={item.status} />
+              </div>
+              {item.notes ? <p className="mt-2 whitespace-pre-wrap text-sm text-brown">{item.notes}</p> : null}
+              {item.booking ? (
+                <Link href={`/bookings/${item.booking.id}`} className="mt-2 inline-block text-sm text-gold-deep">
+                  Lihat booking {item.booking.bookingCode}
+                </Link>
+              ) : null}
+            </article>
+          );
+        })}
+      </section>
+    </>
   );
 }
 
