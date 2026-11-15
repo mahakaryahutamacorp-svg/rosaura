@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import type { AppUser } from "@/lib/access";
+import { can, type AppUser } from "@/lib/access";
 import { prisma } from "@/lib/db";
 import {
   emptyDisplayPromos,
@@ -70,6 +70,12 @@ function assertSlot(slot: string): asserts slot is DisplayPromoSlot {
   if (!isDisplayPromoSlot(slot)) throw new ServiceError("Bagian promosi tidak dikenal");
 }
 
+function assertAdmin(actor: AppUser) {
+  if (!can(actor, ["FRONT_OFFICE"])) {
+    throw new ServiceError("Hanya admin yang dapat mengubah foto layar.");
+  }
+}
+
 export async function listDisplayPromos(): Promise<DisplayPromos> {
   const rows = await withPromoTable(() =>
     prisma.displayPromo.findMany({
@@ -86,6 +92,7 @@ export async function listDisplayPromos(): Promise<DisplayPromos> {
 }
 
 export async function addDisplayPromos(actor: AppUser, slot: string, files: IncomingPhoto[]) {
+  assertAdmin(actor);
   assertSlot(slot);
   if (files.length === 0) throw new ServiceError("Pilih foto promosi");
   const count = await withPromoTable(() => prisma.displayPromo.count({ where: { slot } }));
@@ -118,6 +125,7 @@ export async function addDisplayPromos(actor: AppUser, slot: string, files: Inco
 }
 
 export async function removeDisplayPromo(actor: AppUser, photoId: string) {
+  assertAdmin(actor);
   const photo = await withPromoTable(() => prisma.displayPromo.findUnique({ where: { id: photoId } }));
   if (!photo) throw new ServiceError("Foto promosi tidak ditemukan");
   await prisma.displayPromo.delete({ where: { id: photo.id } });

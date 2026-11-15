@@ -12,8 +12,6 @@ import { formatRupiah } from "@/lib/format";
 import { formatClock } from "@/lib/time";
 
 const QRIS = "/display/qris.jpg?v=2";
-const HOTLINE = "/display/hotline.jpg?v=2";
-const REVIEW = "/display/review.jpg?v=2";
 const POLL_MS = 5000;
 const PROMO_ROTATE_MS = 5000;
 const PROMO_FADE_MS = 1100;
@@ -31,6 +29,7 @@ function normalizeSnapshot(data: CustomerDisplaySnapshot) {
   return {
     ...data,
     promos: {
+      banner: Array.isArray(promos.banner) ? promos.banner : [],
       qris: Array.isArray(promos.qris) ? promos.qris : [],
       hotline: Array.isArray(promos.hotline) ? promos.hotline : [],
       review: Array.isArray(promos.review) ? promos.review : [],
@@ -38,7 +37,13 @@ function normalizeSnapshot(data: CustomerDisplaySnapshot) {
   };
 }
 
-export function CustomerDisplay({ initial }: { initial: CustomerDisplaySnapshot }) {
+export function CustomerDisplay({
+  initial,
+  canEditPromos,
+}: {
+  initial: CustomerDisplaySnapshot;
+  canEditPromos: boolean;
+}) {
   const [snapshot, setSnapshot] = useState(initial);
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const revision = useRef(0);
@@ -108,38 +113,43 @@ export function CustomerDisplay({ initial }: { initial: CustomerDisplaySnapshot 
       </header>
 
       {snapshot.bill ? (
-        <BillView snapshot={snapshot} onAdded={rememberPromos} onRemoved={forgetPromo} />
+        <BillView
+          snapshot={snapshot}
+          canEdit={canEditPromos}
+          onAdded={rememberPromos}
+          onRemoved={forgetPromo}
+        />
       ) : (
-        <LobbyView snapshot={snapshot} onAdded={rememberPromos} onRemoved={forgetPromo} />
+        <LobbyView
+          snapshot={snapshot}
+          canEdit={canEditPromos}
+          onAdded={rememberPromos}
+          onRemoved={forgetPromo}
+        />
       )}
     </main>
   );
 }
 
 interface PromoControls {
+  canEdit: boolean;
   onAdded: (slot: DisplayPromoSlot, photos: DisplayPromoSlide[]) => void;
   onRemoved: (slot: DisplayPromoSlot, photoId: string) => void;
 }
 
-function LobbyView({ snapshot, onAdded, onRemoved }: { snapshot: CustomerDisplaySnapshot } & PromoControls) {
+function LobbyView({ snapshot, canEdit, onAdded, onRemoved }: { snapshot: CustomerDisplaySnapshot } & PromoControls) {
   return (
     <>
       <section className="grid min-h-0 flex-1 gap-4 px-6 py-4 sm:px-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <article className="min-h-0 overflow-auto rounded-[2rem] border border-line bg-paper p-6 sm:p-8">
-          <h2 className="font-display text-3xl">Antrian</h2>
-          {snapshot.queue.length === 0 ? (
-            <p className="mt-8 text-2xl text-muted">Belum ada antrian.</p>
-          ) : (
-            <ol className="mt-6 space-y-4">
-              {snapshot.queue.map((entry) => (
-                <li key={entry.id} className="flex items-baseline justify-between gap-4 border-b border-line pb-4 last:border-0">
-                  <span className="font-display text-4xl capitalize">{entry.name}</span>
-                  <span className="text-2xl tabular-nums text-brown">{entry.time}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </article>
+        <PromoSlot
+          slot="banner"
+          caption="Banner promosi"
+          promos={snapshot.promos.banner}
+          canEdit={canEdit}
+          large
+          onAdded={onAdded}
+          onRemoved={onRemoved}
+        />
 
         <div className="grid min-h-0 gap-4 overflow-auto">
           {snapshot.beds.map((bed) => (
@@ -152,12 +162,12 @@ function LobbyView({ snapshot, onAdded, onRemoved }: { snapshot: CustomerDisplay
           ))}
         </div>
       </section>
-      <SupportAssets promos={snapshot.promos} onAdded={onAdded} onRemoved={onRemoved} />
+      <SupportAssets promos={snapshot.promos} canEdit={canEdit} onAdded={onAdded} onRemoved={onRemoved} />
     </>
   );
 }
 
-function BillView({ snapshot, onAdded, onRemoved }: { snapshot: CustomerDisplaySnapshot } & PromoControls) {
+function BillView({ snapshot, canEdit, onAdded, onRemoved }: { snapshot: CustomerDisplaySnapshot } & PromoControls) {
   const bill = snapshot.bill;
   if (!bill) return null;
 
@@ -190,48 +200,42 @@ function BillView({ snapshot, onAdded, onRemoved }: { snapshot: CustomerDisplayS
           <p className="mt-2 shrink-0 text-center text-sm text-brown">QRIS · NMID ID1025379344944</p>
         </article>
       </section>
-      <SupportAssets hideQris promos={snapshot.promos} onAdded={onAdded} onRemoved={onRemoved} />
+      <SupportAssets promos={snapshot.promos} canEdit={canEdit} onAdded={onAdded} onRemoved={onRemoved} />
     </>
   );
 }
 
 function SupportAssets({
-  hideQris = false,
   promos,
+  canEdit,
   onAdded,
   onRemoved,
 }: {
-  hideQris?: boolean;
   promos: CustomerDisplaySnapshot["promos"];
 } & PromoControls) {
   return (
-    <footer className={`grid h-[42vh] shrink-0 gap-4 px-6 pb-4 sm:px-10 ${hideQris ? "grid-cols-2" : "grid-cols-3"}`}>
-      {hideQris ? null : (
-        <QrCard
-          slot="qris"
-          src={QRIS}
-          alt="QRIS Rosaura Skin Clinic"
-          caption="Bayar dengan QRIS"
-          promos={promos.qris}
-          onAdded={onAdded}
-          onRemoved={onRemoved}
-        />
-      )}
-      <QrCard
-        slot="hotline"
-        src={HOTLINE}
-        alt="QR kritik dan saran Rosaura, 0812-1117-2228"
-        caption="Kritik dan saran · 0812-1117-2228"
-        promos={promos.hotline}
+    <footer className="grid h-[42vh] shrink-0 grid-cols-3 gap-4 px-6 pb-4 sm:px-10">
+      <PromoSlot
+        slot="qris"
+        caption="Foto 1"
+        promos={promos.qris}
+        canEdit={canEdit}
         onAdded={onAdded}
         onRemoved={onRemoved}
       />
-      <QrCard
+      <PromoSlot
+        slot="hotline"
+        caption="Foto 2"
+        promos={promos.hotline}
+        canEdit={canEdit}
+        onAdded={onAdded}
+        onRemoved={onRemoved}
+      />
+      <PromoSlot
         slot="review"
-        src={REVIEW}
-        alt="QR ulasan Google Rosaura Skin Clinic"
-        caption="Ulasan Google"
+        caption="Foto 3"
         promos={promos.review}
+        canEdit={canEdit}
         onAdded={onAdded}
         onRemoved={onRemoved}
       />
@@ -239,30 +243,26 @@ function SupportAssets({
   );
 }
 
-function QrCard({
+function PromoSlot({
   slot,
-  src,
-  alt,
   caption,
   promos,
+  canEdit,
+  large = false,
   onAdded,
   onRemoved,
 }: {
   slot: DisplayPromoSlot;
-  src: string;
-  alt: string;
   caption: string;
   promos: DisplayPromoSlide[];
+  large?: boolean;
 } & PromoControls) {
-  const slides: Slide[] = [
-    { key: "qr", src, alt, promoId: null },
-    ...promos.map((promo) => ({
-      key: promo.id,
-      src: promo.url,
-      alt: "Foto promosi Rosaura Skin Clinic",
-      promoId: promo.id,
-    })),
-  ];
+  const slides: Slide[] = promos.map((promo) => ({
+    key: promo.id,
+    src: promo.url,
+    alt: "Foto promosi Rosaura Skin Clinic",
+    promoId: promo.id,
+  }));
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -280,7 +280,7 @@ function QrCard({
   }, [safeIndex]);
 
   useEffect(() => {
-    if (promos.length > previousCount.current) setIndex(promos.length);
+    if (promos.length > previousCount.current) setIndex(previousCount.current);
     previousCount.current = promos.length;
   }, [promos.length]);
 
@@ -333,27 +333,43 @@ function QrCard({
   }
 
   return (
-    <figure className="flex min-h-0 flex-col rounded-[1.5rem] border border-line bg-white px-3 pt-3 pb-2">
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        {slides.map((slide, slideIndex) => {
-          const entering = slideIndex === shownIndex;
-          const holding = slideIndex === underIndex && !entering;
-          return (
-            <img
-              key={slide.key}
-              src={slide.src}
-              alt={entering ? slide.alt : ""}
-              aria-hidden={!entering}
-              className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-[1100ms] ease-[cubic-bezier(0.22,_1,_0.36,_1)] ${
-                entering
-                  ? "z-[1] opacity-100"
-                  : holding
-                    ? "z-0 opacity-100"
-                    : "pointer-events-none z-0 opacity-0"
-              }`}
-            />
-          );
-        })}
+    <figure
+      className={`flex min-h-0 flex-col border border-line bg-white ${
+        large ? "h-full rounded-[2rem] px-4 pt-4 pb-3" : "rounded-[1.5rem] px-3 pt-3 pb-2"
+      }`}
+    >
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-paper">
+        {slides.length === 0 ? (
+          <div
+            className={`flex h-full items-center justify-center px-6 text-center text-muted ${
+              large ? "min-h-48 text-2xl" : "min-h-24 text-sm"
+            }`}
+          >
+            Belum ada foto
+          </div>
+        ) : (
+          slides.map((slide, slideIndex) => {
+            const entering = slideIndex === shownIndex;
+            const holding = slideIndex === underIndex && !entering;
+            return (
+              <img
+                key={slide.key}
+                src={slide.src}
+                alt={entering ? slide.alt : ""}
+                aria-hidden={!entering}
+                className={`absolute inset-0 h-full w-full transition-opacity duration-[1100ms] ease-[cubic-bezier(0.22,_1,_0.36,_1)] ${
+                  large ? "object-cover" : "object-contain"
+                } ${
+                  entering
+                    ? "z-[1] opacity-100"
+                    : holding
+                      ? "z-0 opacity-100"
+                      : "pointer-events-none z-0 opacity-0"
+                }`}
+              />
+            );
+          })
+        )}
         {slides.length > 1 ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-1.5 flex justify-center">
             <div className="flex gap-1 rounded-full bg-white/85 px-2 py-1">
@@ -366,47 +382,49 @@ function QrCard({
             </div>
           </div>
         ) : null}
-        <div className="absolute top-1 right-1 z-10 flex gap-1">
-          {current?.promoId ? (
+        {canEdit ? (
+          <div className="absolute top-1 right-1 z-10 flex gap-1">
+            {current?.promoId ? (
+              <button
+                type="button"
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white/95 text-brown shadow-sm transition hover:border-[#8a3d36] hover:text-[#8a3d36] disabled:opacity-50"
+                aria-label="Hapus foto promosi"
+                title="Hapus foto promosi"
+                disabled={busy}
+                onClick={() => void removeCurrent()}
+              >
+                <svg viewBox="0 0 16 16" className="h-3 w-3" aria-hidden="true">
+                  <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </button>
+            ) : null}
             <button
               type="button"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white/95 text-brown shadow-sm transition hover:border-[#8a3d36] hover:text-[#8a3d36] disabled:opacity-50"
-              aria-label="Hapus foto promosi"
-              title="Hapus foto promosi"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white/95 text-brown shadow-sm transition hover:border-gold hover:text-ink disabled:opacity-50"
+              aria-label="Tambah foto promosi"
+              title="Tambah foto promosi"
               disabled={busy}
-              onClick={() => void removeCurrent()}
+              onClick={() => inputRef.current?.click()}
             >
-              <svg viewBox="0 0 16 16" className="h-3 w-3" aria-hidden="true">
-                <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+                <path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </button>
-          ) : null}
-          <button
-            type="button"
-            className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white/95 text-brown shadow-sm transition hover:border-gold hover:text-ink disabled:opacity-50"
-            aria-label="Tambah foto promosi"
-            title="Tambah foto promosi"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-          >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M8 2.5v11M2.5 8h11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
-          </button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            className="sr-only"
-            onChange={(event) => {
-              void upload(event.target.files);
-              event.target.value = "";
-            }}
-          />
-        </div>
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              className="sr-only"
+              onChange={(event) => {
+                void upload(event.target.files);
+                event.target.value = "";
+              }}
+            />
+          </div>
+        ) : null}
       </div>
-      <figcaption className="shrink-0 pt-2 text-center text-sm text-brown">{caption}</figcaption>
+      <figcaption className={`shrink-0 pt-2 text-center text-brown ${large ? "text-base" : "text-sm"}`}>{caption}</figcaption>
       {error ? <p className="shrink-0 truncate text-center text-xs text-[#8a3d36]">{error}</p> : null}
     </figure>
   );

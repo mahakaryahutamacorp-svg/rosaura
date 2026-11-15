@@ -21,7 +21,7 @@ export interface BedCard {
   clientName: string | null;
 }
 
-export const DISPLAY_PROMO_SLOTS = ["qris", "hotline", "review"] as const;
+export const DISPLAY_PROMO_SLOTS = ["banner", "qris", "hotline", "review"] as const;
 
 export type DisplayPromoSlot = (typeof DISPLAY_PROMO_SLOTS)[number];
 
@@ -31,13 +31,14 @@ export interface DisplayPromoSlide {
 }
 
 export interface DisplayPromos {
+  banner: DisplayPromoSlide[];
   qris: DisplayPromoSlide[];
   hotline: DisplayPromoSlide[];
   review: DisplayPromoSlide[];
 }
 
 export function emptyDisplayPromos(): DisplayPromos {
-  return { qris: [], hotline: [], review: [] };
+  return { banner: [], qris: [], hotline: [], review: [] };
 }
 
 export function isDisplayPromoSlot(value: string): value is DisplayPromoSlot {
