@@ -8,6 +8,7 @@ import {
   canManageDoctors,
   canManageFollowUp,
   canSeeClinical,
+  canSeeReports,
   canSeeStock,
   isOwner,
   type AppUser,
@@ -18,6 +19,7 @@ import { secondaryButton } from "@/lib/styles";
 export function AppShell({ user, children }: { user: AppUser; children: React.ReactNode }) {
   const items = [
     { href: "/dashboard", label: "Ringkasan", show: true },
+    { href: "/reports", label: "Laporan", show: canSeeReports(user) },
     { href: "/journal", label: "Jurnal", show: canFillJournal(user) },
     { href: "/bookings", label: "Booking", show: canBook(user) },
     { href: "/follow-ups", label: "Jadwal Kontrol", show: canManageFollowUp(user) },

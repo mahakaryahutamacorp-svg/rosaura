@@ -13,6 +13,7 @@ const PROTECTED = [
   "/inventory",
   "/employees",
   "/journal",
+  "/reports",
   "/audit",
   "/clinical-photos",
   "/display",
