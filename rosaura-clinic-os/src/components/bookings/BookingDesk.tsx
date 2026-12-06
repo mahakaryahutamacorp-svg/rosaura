@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   createBookingAction,
   quickCreateClientAction,
@@ -99,14 +99,16 @@ export function BookingDesk({
   // Daftar klien & layanan lokal untuk pembaruan instan tanpa refresh penuh
   const [clientList, setClientList] = useState<ClientOption[]>(clients);
   const [serviceList, setServiceList] = useState<ServiceOption[]>(services);
-
-  useEffect(() => {
+  const [clientSource, setClientSource] = useState(clients);
+  const [serviceSource, setServiceSource] = useState(services);
+  if (clientSource !== clients) {
+    setClientSource(clients);
     setClientList(clients);
-  }, [clients]);
-
-  useEffect(() => {
+  }
+  if (serviceSource !== services) {
+    setServiceSource(services);
     setServiceList(services);
-  }, [services]);
+  }
 
   // Mode & form Pasien Baru
   const [showNewClient, setShowNewClient] = useState(false);

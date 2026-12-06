@@ -9,7 +9,7 @@ import { ServiceError } from "@/lib/errors";
 import { z } from "zod";
 import { changeBookingStatus, createBooking, rescheduleBooking } from "@/services/booking.service";
 import { checkoutSale, createInvoice, recordPayment, reversePayment } from "@/services/billing.service";
-import { saveVisitNote, useMaterial } from "@/services/visit.service";
+import { saveVisitNote, useMaterial as recordMaterialUse } from "@/services/visit.service";
 import { createClient, setClientActive } from "@/services/client.service";
 import { createService, deleteService, setServiceActive, updateService } from "@/services/catalog.service";
 import { adjustStock, createProduct, deleteProduct, receiveStock, updateProduct } from "@/services/inventory.service";
@@ -137,7 +137,7 @@ export async function useMaterialAction(formData: FormData) {
   const bookingId = String(formData.get("bookingId") ?? "");
   try {
     const user = await requireUser();
-    await useMaterial(user, bookingId, String(formData.get("productId") ?? ""), Number(formData.get("quantity")));
+    await recordMaterialUse(user, bookingId, String(formData.get("productId") ?? ""), Number(formData.get("quantity")));
     refresh(["booking", "inventory"], bookingId);
   } catch (error) {
     bounce(`/bookings/${bookingId}`, error);

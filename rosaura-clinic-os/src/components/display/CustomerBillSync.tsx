@@ -13,8 +13,11 @@ function nextStamp() {
 
 export function CustomerBillSync({ bill }: { bill: CustomerBill | null }) {
   const billRef = useRef(bill);
-  billRef.current = bill;
   const serialized = JSON.stringify(bill);
+
+  useEffect(() => {
+    billRef.current = bill;
+  }, [bill]);
 
   useEffect(() => {
     let stopped = false;

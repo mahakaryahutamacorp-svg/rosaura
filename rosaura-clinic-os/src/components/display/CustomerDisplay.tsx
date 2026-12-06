@@ -272,9 +272,13 @@ function PromoSlot({
   const current = slides[safeIndex];
   const [shownIndex, setShownIndex] = useState(safeIndex);
   const [underIndex, setUnderIndex] = useState(safeIndex);
+  const [fadeFrom, setFadeFrom] = useState(safeIndex);
+  if (fadeFrom !== safeIndex) {
+    setFadeFrom(safeIndex);
+    setShownIndex(safeIndex);
+  }
 
   useEffect(() => {
-    setShownIndex(safeIndex);
     const timer = window.setTimeout(() => setUnderIndex(safeIndex), PROMO_FADE_MS);
     return () => window.clearTimeout(timer);
   }, [safeIndex]);

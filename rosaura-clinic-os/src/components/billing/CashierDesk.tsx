@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useId, useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { checkoutSaleAction, type ActionResult } from "@/app/actions/operations";
 import { Receipt } from "@/components/billing/Receipt";
@@ -65,10 +65,7 @@ export function CashierDesk({
   clients: ClientOption[];
 }) {
   const [state, action] = useActionState(checkoutSaleAction, initialState);
-  const [key, setKey] = useState("");
-  useEffect(() => {
-    setKey(crypto.randomUUID());
-  }, []);
+  const key = useId();
   const [productQuery, setProductQuery] = useState("");
   const [clientQuery, setClientQuery] = useState("");
   const [clientId, setClientId] = useState("");
